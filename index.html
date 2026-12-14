@@ -127,7 +127,7 @@ textarea{resize:vertical}
   <div class="wrap">
     <header>
       <div><div class="t">Marketing Leads</div><div class="u"><span id="hdName"></span> · <span id="hdRole"></span></div></div>
-      <button onclick="reload()">Muat ulang</button>
+      <div style="display:flex;gap:6px"><a id="hdBO" href="#" target="_top" style="display:none;background:rgba(255,255,255,.18);color:#fff;border-radius:9px;padding:8px 12px;font-weight:600;font-size:13px;text-decoration:none">Back Office</a><button onclick="reload()">Muat ulang</button></div>
     </header>
     <div id="main"></div>
   </div>
@@ -218,10 +218,15 @@ async function reload(){
 }
 function showApp(){$('#vLogin').style.display='none';$('#vApp').style.display='block';render();}
 
+/* ========== BACK OFFICE (Admin & Marketing) ========== */
+function canBO(){const r=S.d&&S.d.user&&S.d.user.peran;return (r==='Admin'||r==='Marketing')&&!!boLink();}
+function boLink(){return IS_GAS?(S.d&&S.d.boUrl)||'':'backoffice.html';}
+
 /* ========== RENDER ========== */
 function render(){
   const r=S.d.user.peran;
   $('#hdName').textContent=S.d.user.nama;$('#hdRole').textContent=r;
+  const bo=$('#hdBO');if(canBO()){bo.href=boLink();bo.style.display='';}else bo.style.display='none';
   const tabs=r==='Sales'?[['leads','Leads'],['fu','Follow Up'],['akun','Akun']]:[['leads','Leads'],['input','Input Lead'],['fu','Follow Up'],['akun','Akun']];
   if(!tabs.find(t=>t[0]===S.tab))S.tab='leads';
   $('#nav').innerHTML=tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" onclick="goTab('${t[0]}')">${ICON[t[0]]}${t[1]}</button>`).join('');
@@ -445,7 +450,7 @@ function rAkun(){
   const u=S.d.user;
   $('#main').innerHTML=`<div class="card"><div class="ttl">${esc(u.nama)}</div><div class="sm mut">Peran: ${esc(u.peran)}</div>
     <div class="info"><span class="k">Jumlah lead</span><span>${S.d.leads.length}</span><span class="k">Follow up</span><span>${S.d.fu.filter(f=>!SYS.includes(f.metode)).length}</span></div></div>
-    ${u.peran==='Admin'&&(IS_GAS?S.d.boUrl:true)?`<div class="card"><a class="btn full" style="margin:0" href="${esc(IS_GAS?S.d.boUrl:'backoffice.html')}" target="_top">Buka Back Office</a></div>`:''}
+    ${canBO()?`<div class="card"><a class="btn full" style="margin:0" href="${esc(boLink())}" target="_top">Buka Back Office</a></div>`:''}
     <div class="card"><button class="btn red full" style="margin:0" onclick="if(confirm('Keluar dari aplikasi?'))doLogout()">Keluar</button></div>`;
 }
 
