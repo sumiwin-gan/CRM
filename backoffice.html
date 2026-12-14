@@ -118,7 +118,7 @@ td.n,th.n{text-align:right}
 <div id="login" style="display:none">
   <div class="logo">ML</div>
   <h2 style="text-align:center">Back Office</h2>
-  <p class="mut" style="text-align:center;margin-bottom:18px">Marketing Leads — khusus Admin</p>
+  <p class="mut" style="text-align:center;margin-bottom:18px">Marketing Leads — Admin &amp; Marketing</p>
   <div class="panel">
     <label>Nama</label><input id="lgNama">
     <label>PIN</label><input id="lgPin" type="password" inputmode="numeric" maxlength="6" onkeydown="if(event.key==='Enter')doLogin()">
@@ -174,6 +174,9 @@ const ST_LEAD=['Cold','Warm','Hot'],ST_SALES=['Progres','Quotation','Deal'],SYS=
 const MENU=[['Utama'],['dash','Dashboard'],['leads','Data Leads'],['fu','Follow Up'],
   ['Laporan'],['rmkt','Laporan Marketing'],['rsales','Laporan Sales'],['rsumber','Laporan Sumber Data'],
   ['Pengaturan'],['users','Pengguna'],['msumber','Master Sumber Data'],['mmetode','Master Metode Follow Up']];
+/* Admin: semua menu. Marketing: semua kecuali Pengaturan, dan tidak bisa menghapus */
+const BO_ROLES=['Admin','Marketing'],ADMIN_MENUS=['Pengaturan','users','msumber','mmetode'];
+function isAdmin(){return !!(B.d&&B.d.user&&B.d.user.peran==='Admin');}
 const PERIOD_MENUS=['dash','leads','fu','rmkt','rsales','rsumber'];
 let B={pf:'none',token:null,d:null,menu:'dash',from:'',to:'',f:{},editUser:null,mlist:[],mj:''};
 const SEG={};
@@ -225,7 +228,7 @@ function doLogout(silent){
   $('#app').style.display='none';$('#login').style.display='block';
 }
 function showApp(){
-  if(B.d.user.peran!=='Admin'){toast('Back Office hanya untuk Admin',1);doLogout();return;}
+  if(!BO_ROLES.includes(B.d.user.peran)){toast('Back Office hanya untuk Admin dan Marketing',1);doLogout();return;}
   $('#login').style.display='none';$('#app').style.display='block';$('#meName').textContent=B.d.user.nama;go(B.menu);
 }
 async function reload(){
@@ -237,9 +240,10 @@ function redraw(){go(B.menu,true);const m=$('#mdl');if(m.style.display==='block'
 
 /* ========== NAV & PERIODE ========== */
 function renderMenu(){
-  $('#menu').innerHTML=MENU.map(m=>m.length===1?`<div class="grp">${m[0]}</div>`:`<button class="${B.menu===m[0]?'on':''}" onclick="go('${m[0]}')">${m[1]}</button>`).join('');
+  $('#menu').innerHTML=MENU.filter(m=>isAdmin()||!ADMIN_MENUS.includes(m[0])).map(m=>m.length===1?`<div class="grp">${m[0]}</div>`:`<button class="${B.menu===m[0]?'on':''}" onclick="go('${m[0]}')">${m[1]}</button>`).join('');
 }
 function go(m,keep){
+  if(!isAdmin()&&ADMIN_MENUS.includes(m))m='dash';
   B.menu=m;renderMenu();
   $('#pgTitle').textContent=MENU.find(x=>x[0]===m)[1];
   $('#period').style.display=PERIOD_MENUS.includes(m)?'flex':'none';
@@ -321,7 +325,7 @@ function openLead(id){
   const inf=[['Kota',l.kota],['Kebutuhan',l.kebutuhan],['Sumber Data',l.sumber],['Event / Detail',l.detailSumber],['Marketing',l.marketing],['Tanggal Input',fmtD(l.tanggal)],['Catatan',l.catatan],['Terakhir Diubah',fmtD(l.diubah)]];
   const salesList=B.d.sales.filter(s=>s!==l.sales);
   openM(`<div class="mh"><div><h2>${esc(l.perusahaan)}</h2><div class="row mt">${badge(l.statusLead)}${l.sales?badge(l.statusSales):'<span class="b">Belum diserahkan</span>'}<span class="sm mut">${esc(l.id)}</span></div></div>
-    <div class="row"><button class="btn sm ghost" onclick="editLead('${id}')">Edit</button><button class="btn sm red" onclick="delLead('${id}')">Hapus</button><button class="x" onclick="closeM()">×</button></div></div>
+    <div class="row"><button class="btn sm ghost" onclick="editLead('${id}')">Edit</button>${isAdmin()?`<button class="btn sm red" onclick="delLead('${id}')">Hapus</button>`:''}<button class="x" onclick="closeM()">×</button></div></div>
     <div class="mbd">
       <div class="info">${inf.map(x=>`<span class="k">${x[0]}</span><span>${esc(x[1]||'-')}</span>`).join('')}</div>
       <h3>Kontak (${KS.length})</h3>
@@ -341,7 +345,7 @@ function openLead(id){
       <label>Hasil / Reason *</label><textarea id="fu_hasil" rows="3"></textarea>
       <button class="btn mt" onclick="saveFU('${id}')">Simpan Follow Up</button>
       <h3>Riwayat Follow Up (${fus.filter(f=>!SYS.includes(f.metode)).length})</h3>
-      ${fus.length?fus.map(f=>`<div class="fu ${SYS.includes(f.metode)?'sys':''}"><div class="row"><b>${esc(f.metode)}</b><span class="mut sm">${fmtD(f.tanggal)} · ${esc(f.oleh)} (${esc(f.peran)})</span><span class="sp"></span>${!SYS.includes(f.metode)&&f.statusLead?badge(f.statusLead):''}<button class="btn sm gray" onclick="delFU('${f.id}')">Hapus</button></div>
+      ${fus.length?fus.map(f=>`<div class="fu ${SYS.includes(f.metode)?'sys':''}"><div class="row"><b>${esc(f.metode)}</b><span class="mut sm">${fmtD(f.tanggal)} · ${esc(f.oleh)} (${esc(f.peran)})</span><span class="sp"></span>${!SYS.includes(f.metode)&&f.statusLead?badge(f.statusLead):''}${isAdmin()?`<button class="btn sm gray" onclick="delFU('${f.id}')">Hapus</button>`:''}</div>
         <div style="white-space:pre-wrap;margin-top:4px">${esc(f.hasil)}</div>${f.evidence?`<div class="sm mt">Evidence: ${evLinks(f.evidence)}</div>`:''}</div>`).join(''):'<div class="mut">Belum ada follow up</div>'}
     </div>`,id);
 }
@@ -427,7 +431,7 @@ function drawFU(){
   const f=B.f,q=(f.fq||'').trim().toLowerCase();
   const F=realFU().filter(x=>inP(x.tanggal)&&(!f.fo||x.oleh===f.fo)&&(!f.fm||x.metode===f.fm)&&(!f.fs||x.statusLead===f.fs)&&(!q||[(lead(x.leadId)||{}).perusahaan,x.hasil].join(' ').toLowerCase().includes(q)));
   B.poster={title:'Follow Up',filters:fuFilters(),blocks:[{type:'note',text:F.length+' follow up'},fuBlock('',F)]};
-  $('#ftbl').innerHTML=`<div class="cnt">${F.length} follow up</div>`+fuTable(F,true);
+  $('#ftbl').innerHTML=`<div class="cnt">${F.length} follow up</div>`+fuTable(F,isAdmin());
 }
 
 /* ========== LAPORAN ========== */
