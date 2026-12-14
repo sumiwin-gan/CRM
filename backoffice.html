@@ -270,10 +270,11 @@ function pDash(){
   const k=[['Total Leads',L.length,''],['Cold',n(l=>l.statusLead==='Cold'),'Cold'],['Warm',n(l=>l.statusLead==='Warm'),'Warm'],['Hot',n(l=>l.statusLead==='Hot'),'Hot'],
     ['Diserahkan ke Sales',ser,''],['Progres',n(l=>l.statusSales==='Progres'),'Progres'],['Quotation',n(l=>l.statusSales==='Quotation'),'Quotation'],['Deal',deal,'Deal'],
     ['Total Follow Up',F.length,''],['Konversi Deal',pct(deal,ser),'Deal']];
-  B.poster={title:'Dashboard',blocks:[{type:'kpis',items:k},{type:'bars',title:'Leads per Sumber Data',data:group(L,'sumber')},{type:'bars',title:'Follow Up per Metode',data:group(F,'metode')},fuBlock('Follow Up Terbaru',F.slice(0,10))],
+  B.poster={title:'Dashboard',blocks:[{type:'kpis',items:k},{type:'bars',title:'Leads per Sumber Data',data:group(L,'sumber')},{type:'bars',title:'Follow Up per Metode',data:group(F,'metode')},leadBlock('Leads Terbaru',sortL(L).slice(0,10)),fuBlock('Follow Up Terbaru',F.slice(0,10))],
     extra:[{type:'people',kind:'mkt',title:'Kinerja Marketing',list:pplMkt(L,F)},{type:'people',kind:'sales',title:'Kinerja Sales',list:pplSales(L.filter(l=>l.sales),F)}]};
   $('#pg').innerHTML=dlBar(true)+'<div class="kpis">'+k.map(x=>`<div class="kpi"><span>${x[0]}</span><b class="${x[2]?'t'+x[2]:''}">${x[1]}</b></div>`).join('')+'</div>'+
     `<div class="grid2"><div class="panel"><h3>Leads per Sumber Data</h3>${bars(group(L,'sumber'))}</div><div class="panel"><h3>Follow Up per Metode</h3>${bars(group(F,'metode'))}</div></div>
+     <div class="panel"><h3>Leads Terbaru</h3>${leadMini(sortL(L).slice(0,10))}</div>
      <div class="panel"><h3>Follow Up Terbaru</h3>${fuTable(F.slice(0,10),false)}</div>`;
 }
 
@@ -520,6 +521,13 @@ async function saveM(){await run('apiSaveMaster',[B.mj,B.mlist],'Master disimpan
 function dlBar(pick){return '<div class="dlbar">'+(pick?'<span class="sm mut">Sertakan kinerja per orang:</span><select onchange="B.pf=this.value">'+[['none','Tidak'],['all','Marketing & Sales'],['mkt','Marketing saja'],['sales','Sales saja']].map(o=>`<option value="${o[0]}"${B.pf===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')+'</select>':'')+'<span class="sm mut">Unduh:</span><button class="btn sm ghost" onclick="dlPoster(\'png\')">Unduh PNG</button><button class="btn sm ghost" onclick="dlPoster(\'pdf\')">Unduh PDF</button></div>';}
 function leadFilters(){const f=B.f,a=[];if(f.q)a.push('Cari: "'+f.q+'"');if(f.sl)a.push('Status lead: '+f.sl);if(f.ss)a.push('Status sales: '+(f.ss==='Belum'?'Belum diserahkan':f.ss));if(f.mk)a.push('Marketing: '+f.mk);if(f.sa)a.push('Sales: '+f.sa);if(f.sb)a.push('Sumber: '+f.sb);return a;}
 function fuFilters(){const f=B.f,a=[];if(f.fq)a.push('Cari: "'+f.fq+'"');if(f.fo)a.push('Pengguna: '+f.fo);if(f.fm)a.push('Metode: '+f.fm);if(f.fs)a.push('Status lead: '+f.fs);return a;}
+function leadMini(L){
+  if(!L.length)return '<div class="empty">Belum ada lead</div>';
+  return `<div class="tw"><table><thead><tr><th>Tanggal</th><th>Perusahaan</th><th>PIC</th><th>Sumber</th><th>Marketing</th><th>Status Lead</th><th>Sales</th><th>Status Sales</th></tr></thead><tbody>`+
+    L.map(l=>`<tr class="click" onclick="openLead('${l.id}')"><td style="white-space:nowrap">${fmtD(l.tanggal)}</td><td><b>${esc(l.perusahaan)}</b></td><td>${esc(l.pic)}</td><td>${esc(l.sumber)}${l.detailSumber?`<div class="sm mut">${esc(l.detailSumber)}</div>`:''}</td><td>${esc(l.marketing)}</td><td>${badge(l.statusLead)}</td><td>${esc(l.sales||'-')}</td><td>${l.sales?badge(l.statusSales):'<span class="mut sm">Belum diserahkan</span>'}</td></tr>`).join('')+'</tbody></table></div>';
+}
+function leadBlock(title,L){return {type:'table',title,bold:1,maxw:{1:300},head:['Tanggal','Perusahaan','PIC','Sumber','Marketing','Status Lead','Sales','Status Sales'],
+  rows:L.map(l=>[fmtD(l.tanggal),l.perusahaan,l.pic,(l.sumber||'')+(l.detailSumber?' — '+l.detailSumber:''),l.marketing,{b:l.statusLead},l.sales||'-',l.sales?{b:l.statusSales}:'Belum diserahkan'])};}
 function fuBlock(title,F){return {type:'table',title,bold:1,maxw:{1:280,4:440},head:['Tanggal','Perusahaan','Oleh','Metode','Hasil / Reason','Status Lead','Evidence'],
   rows:F.map(f=>{const l=lead(f.leadId)||{},ev=String(f.evidence||'').split(/\s*\|\s*/).filter(Boolean).length;return [fmtD(f.tanggal),l.perusahaan||'-',(f.oleh||'')+(f.peran?' ('+f.peran+')':''),f.metode,String(f.hasil||'').replace(/\s+/g,' '),{b:f.statusLead},ev?ev+' file/link':'-'];})};}
 function periodText(){if(!B.from&&!B.to)return 'Semua periode';return (B.from?fmtD(B.from):'Awal')+' – '+(B.to?fmtD(B.to):'Sekarang');}
@@ -540,6 +548,7 @@ function pplSales(LS,F){
     return {name:n,note:'Konversi '+pct(deal,x.length),sort:deal*1000+x.length,
       metrics:[['Diterima',x.length,''],['Follow Up',F.filter(f=>f.oleh===n).length,'Quotation'],['Quotation',x.filter(l=>l.statusSales==='Quotation').length,'Progres'],['Deal',deal,'Deal']]};}).sort((a,b)=>b.sort-a.sort);
 }
+const TC={Cold:'#0284c7',Warm:'#d97706',Hot:'#dc2626',Progres:'#7c3aed',Quotation:'#2563eb',Deal:'#16a34a'},BGC={Cold:'#e0f2fe',Warm:'#fef3c7',Hot:'#fee2e2',Progres:'#ede9fe',Quotation:'#dbeafe',Deal:'#dcfce7'};
 const PF=(w,z)=>w+' '+z+'px "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif';
 function cellText(v){return v&&typeof v==='object'?(v.b||'Belum'):String(v==null?'':v);}
 /* lebar kolom tabel dihitung dari isinya */
@@ -568,72 +577,74 @@ function renderPoster(c,p,W,H,clip){
   const circ=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();};
   const txt=(t,x,y,font,col,align,max)=>{c.font=font;c.fillStyle=col;c.textAlign=align||'left';c.fillText(max?fitT(c,t,max):String(t),x,y);c.textAlign='left';};
   const card=(x,y,w,h,r,fill,stroke)=>{rr(c,x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke();}};
-  const g=c.createLinearGradient(0,0,W*0.5,H);g.addColorStop(0,'#0b1430');g.addColorStop(0.5,'#14245e');g.addColorStop(1,'#1e3a8a');c.fillStyle=g;c.fillRect(0,0,W,H);
-  circ(W-40,110,270,'rgba(96,165,250,0.13)');circ(W-40,110,170,'rgba(96,165,250,0.10)');circ(-70,H-120,230,'rgba(251,191,36,0.07)');
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#eef4ff');g.addColorStop(1,'#ffffff');c.fillStyle=g;c.fillRect(0,0,W,H);
+  const HB=238+(p.filters&&p.filters.length?52:0)+30;
+  const hg=c.createLinearGradient(0,0,W,HB);hg.addColorStop(0,'#1d4ed8');hg.addColorStop(1,'#38bdf8');c.fillStyle=hg;c.fillRect(0,0,W,HB);
+  c.save();c.beginPath();c.rect(0,0,W,HB);c.clip();circ(W-60,40,220,'rgba(255,255,255,0.14)');circ(W-60,40,130,'rgba(255,255,255,0.12)');c.restore();
   if(clip){c.save();c.beginPath();c.rect(0,clip[0],W,clip[1]-clip[0]);c.clip();}
   // judul
-  txt('CRM MARKETING',PAD,92,PF(800,20),'#fbbf24');
+  txt('CRM MARKETING',PAD,92,PF(800,20),'#fde047');
   txt(String(p.title).toUpperCase(),PAD,166,PF(900,64),'#ffffff','left',IN);
   const pt=periodText();c.font=PF(600,21);const pw=c.measureText(pt).width+44;
-  card(PAD,194,pw,44,22,'rgba(255,255,255,0.13)');txt(pt,PAD+22,223,PF(600,21),'#e2e8f0');
+  card(PAD,194,pw,44,22,'rgba(255,255,255,0.22)');txt(pt,PAD+22,223,PF(600,21),'#ffffff');
   let y=238;
-  if(p.filters&&p.filters.length){txt('Filter: '+p.filters.join('  ·  '),PAD,y+40,PF(600,19),'#fbbf24','left',IN);y+=52;}
-  y+=40;brk.push(y);
-  const sec=t=>{if(!t)return;txt(t,PAD,y+28,PF(800,26),'#ffffff','left',IN);y+=46;};
+  if(p.filters&&p.filters.length){txt('Filter: '+p.filters.join('  ·  '),PAD,y+40,PF(600,19),'#fef08a','left',IN);y+=52;}
+  y=HB+36;brk.push(y);
+  const sec=t=>{if(!t)return;txt(t,PAD,y+28,PF(800,26),'#0f172a','left',IN);y+=46;};
   const BL={
-    note(b){txt(b.text,PAD,y+20,PF(600,18),'#94a3b8','left',IN);y+=34;},
+    note(b){txt(b.text,PAD,y+20,PF(600,18),'#64748b','left',IN);y+=34;},
     kpis(b){const n=b.items.length,cols=n>8?5:4,gap=16,tw=(IN-gap*(cols-1))/cols,th=110;
       b.items.forEach((k,i)=>{const x=PAD+(i%cols)*(tw+gap),yy=y+Math.floor(i/cols)*(th+gap);
-        card(x,yy,tw,th,20,'rgba(255,255,255,0.08)','rgba(255,255,255,0.14)');
-        txt(k[0],x+20,yy+36,PF(600,17),'#cbd5e1','left',tw-40);
-        txt(k[1],x+20,yy+88,PF(900,40),PB[k[2]]||'#ffffff','left',tw-40);});
+        card(x,yy,tw,th,20,'#ffffff','#dbe3ef');card(x,yy+18,6,th-36,3,TC[k[2]]||'#94a3b8');
+        txt(k[0],x+24,yy+36,PF(600,17),'#64748b','left',tw-44);
+        txt(k[1],x+24,yy+88,PF(900,40),TC[k[2]]||'#0f172a','left',tw-44);});
       y+=Math.ceil(n/cols)*(th+gap)-gap;},
     bars(b){sec(b.title);const d=b.data||[];
       if(!d.length){BL.note({text:'Belum ada data'});return;}
       const bh=44,gap=10,ph=48+d.length*(bh+gap)-gap,mx=Math.max(1,...d.map(x=>x[1])),lx=PAD+24+260,lw=IN-48-260-80;
-      card(PAD,y,IN,ph,22,'rgba(255,255,255,0.06)','rgba(255,255,255,0.12)');let yy=y+24;
-      d.forEach(([lab,v])=>{txt(lab,PAD+24,yy+29,PF(700,20),'#e2e8f0','left',245);
-        card(lx,yy+8,lw,bh-16,14,'rgba(255,255,255,0.08)');
-        const bg=c.createLinearGradient(lx,0,lx+lw,0);bg.addColorStop(0,'#60a5fa');bg.addColorStop(1,'#22d3ee');
+      card(PAD,y,IN,ph,22,'#ffffff','#dbe3ef');let yy=y+24;
+      d.forEach(([lab,v])=>{txt(lab,PAD+24,yy+29,PF(700,20),'#334155','left',245);
+        card(lx,yy+8,lw,bh-16,14,'#e8eef7');
+        const bg=c.createLinearGradient(lx,0,lx+lw,0);bg.addColorStop(0,'#2563eb');bg.addColorStop(1,'#06b6d4');
         card(lx,yy+8,Math.max(24,lw*v/mx),bh-16,14,bg);
-        txt(v,PAD+IN-24,yy+31,PF(900,24),'#ffffff','right');yy+=bh+gap;});
+        txt(v,PAD+IN-24,yy+31,PF(900,24),'#0f172a','right');yy+=bh+gap;});
       y+=ph;},
     table(b){sec(b.title);if(b.note)BL.note({text:b.note});
-      if(!b.rows.length){card(PAD,y,IN,70,16,'rgba(255,255,255,0.06)');txt('Tidak ada data',PAD+IN/2,y+43,PF(600,18),'#94a3b8','center');y+=70;return;}
+      if(!b.rows.length){card(PAD,y,IN,70,16,'#ffffff','#dbe3ef');txt('Tidak ada data',PAD+IN/2,y+43,PF(600,18),'#64748b','center');y+=70;return;}
       const w=b._fw,xs=[],bold=b.bold||0,isNum=i=>(b.num||[]).includes(i);let ax=PAD;w.forEach(v=>{xs.push(ax);ax+=v;});
       const cell=(v,i,yy,rh,font,col)=>{const x=xs[i],cw=w[i];
         if(v&&typeof v==='object'){const t=cellText(v),k=PB[v.b];c.font=PF(700,13);const bw=Math.min(c.measureText(t).width+22,cw-20);
-          card(x+14,yy+(rh-24)/2,bw,24,12,k?k+'33':'rgba(255,255,255,0.12)');txt(t,x+14+bw/2,yy+rh/2+5,PF(700,13),k||'#cbd5e1','center',bw-10);return;}
+          card(x+14,yy+(rh-24)/2,bw,24,12,BGC[v.b]||'#f1f5f9');txt(t,x+14+bw/2,yy+rh/2+5,PF(700,13),TC[v.b]||'#475569','center',bw-10);return;}
         if(isNum(i))txt(cellText(v),x+cw-14,yy+rh/2+6,font,col,'right',cw-28);else txt(cellText(v),x+14,yy+rh/2+6,font,col,'left',cw-28);};
-      card(PAD,y,IN,44,12,'rgba(255,255,255,0.15)');
-      b.head.forEach((h,i)=>isNum(i)?txt(h,xs[i]+w[i]-14,y+28,PF(700,15),'#cbd5e1','right',w[i]-28):txt(h,xs[i]+14,y+28,PF(700,15),'#cbd5e1','left',w[i]-28));
+      card(PAD,y,IN,44+b.rows.length*40+(b.total?52:0)+4,14,'#ffffff','#dbe3ef');card(PAD,y,IN,44,12,'#1d4ed8');
+      b.head.forEach((h,i)=>isNum(i)?txt(h,xs[i]+w[i]-14,y+28,PF(700,15),'#ffffff','right',w[i]-28):txt(h,xs[i]+14,y+28,PF(700,15),'#ffffff','left',w[i]-28));
       y+=44;brk.push(y);
       const rh=40;
-      b.rows.forEach((r,ri)=>{if(ri%2){c.fillStyle='rgba(255,255,255,0.045)';c.fillRect(PAD,y,IN,rh);}
-        c.fillStyle='rgba(255,255,255,0.08)';c.fillRect(PAD,y+rh-1,IN,1);
-        r.forEach((v,i)=>cell(v,i,y,rh,PF(i===bold?700:500,16),i===bold?'#ffffff':'#e2e8f0'));y+=rh;brk.push(y);});
-      if(b.total){card(PAD,y+4,IN,44,12,'rgba(251,191,36,0.18)');b.total.forEach((v,i)=>cell(v,i,y+4,44,PF(800,16),'#fde68a'));y+=48;}},
+      b.rows.forEach((r,ri)=>{if(ri%2){c.fillStyle='#f3f7fd';c.fillRect(PAD,y,IN,rh);}
+        c.fillStyle='#e5eaf2';c.fillRect(PAD,y+rh-1,IN,1);
+        r.forEach((v,i)=>cell(v,i,y,rh,PF(i===bold?700:500,16),i===bold?'#0f172a':'#334155'));y+=rh;brk.push(y);});
+      if(b.total){card(PAD,y+4,IN,44,12,'#fef3c7');b.total.forEach((v,i)=>cell(v,i,y+4,44,PF(800,16),'#92400e'));y+=48;}},
     people(b){if(!b.list||!b.list.length)return;sec(b.title);
       const CH=158,CG=18,cw=(IN-CG)/2,AV=['#3b82f6','#f59e0b','#22c55e','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899'];
       b.list.forEach((pp,i)=>{const x=PAD+(i%2)*(cw+CG),yy=y+Math.floor(i/2)*(CH+CG);
-        card(x,yy,cw,CH,24,'rgba(255,255,255,0.08)','rgba(255,255,255,0.14)');
+        card(x,yy,cw,CH,24,'#ffffff','#dbe3ef');
         circ(x+44,yy+42,22,AV[i%AV.length]);
         txt(String(pp.name||'?').trim().charAt(0).toUpperCase(),x+44,yy+50,PF(900,22),'#ffffff','center');
         c.font=PF(700,17);const nw=pp.note?c.measureText(pp.note).width:0;
-        txt(pp.name,x+78,yy+50,PF(800,23),'#ffffff','left',cw-78-nw-40);
-        if(pp.note)txt(pp.note,x+cw-22,yy+49,PF(700,17),'#fbbf24','right');
+        txt(pp.name,x+78,yy+50,PF(800,23),'#0f172a','left',cw-78-nw-40);
+        if(pp.note)txt(pp.note,x+cw-22,yy+49,PF(700,17),'#d97706','right');
         const mw=(cw-36)/4;
         pp.metrics.forEach((m,j)=>{const mx=x+18+j*mw;
-          if(j)card(mx,yy+82,1.5,56,0,'rgba(255,255,255,0.12)');
-          txt(m[0],mx+mw/2,yy+100,PF(600,15),'#94a3b8','center',mw-10);
-          txt(m[1],mx+mw/2,yy+136,PF(900,34),PB[m[2]]||'#ffffff','center',mw-10);});
+          if(j)card(mx,yy+82,1.5,56,0,'#e2e8f0');
+          txt(m[0],mx+mw/2,yy+100,PF(600,15),'#64748b','center',mw-10);
+          txt(m[1],mx+mw/2,yy+136,PF(900,34),TC[m[2]]||'#0f172a','center',mw-10);});
         if(i%2===1||i===b.list.length-1)brk.push(yy+CH+CG/2);});
       y+=Math.ceil(b.list.length/2)*(CH+CG)-CG;}
   };
   p.blocks.forEach(b=>{BL[b.type]&&BL[b.type](b);y+=40;brk.push(y);});
   const total=y+50;
-  txt('Dibuat '+fmtD(nowStr())+' oleh '+B.d.user.nama,PAD,H-30,PF(500,16),'rgba(255,255,255,0.55)');
-  txt('CRM MARKETING',W-PAD,H-30,PF(800,16),'rgba(251,191,36,0.85)','right');
+  txt('Dibuat '+fmtD(nowStr())+' oleh '+B.d.user.nama,PAD,H-30,PF(500,16),'#64748b');
+  txt('CRM MARKETING',W-PAD,H-30,PF(800,16),'#1d4ed8','right');
   if(clip)c.restore();
   return {H:total,brk};
 }
@@ -652,8 +663,8 @@ function posterPages(p){
     const cv=document.createElement('canvas');cv.width=Math.round(W*S);cv.height=Math.round(ph*S);
     const c=cv.getContext('2d');c.scale(S,S);c.save();c.translate(0,tp-a);
     renderPoster(c,p,W,H,[a,b]);c.restore();
-    if(n>1){c.font=PF(700,18);c.fillStyle='rgba(255,255,255,0.75)';c.textAlign='right';c.fillText('Halaman '+(i+1)+' / '+n,W-64,i?40:46);
-      if(i){c.textAlign='left';c.fillStyle='#fbbf24';c.fillText(fitT(c,String(p.title).toUpperCase()+' · '+periodText(),W-400),64,40);}c.textAlign='left';}
+    if(n>1){c.font=PF(700,18);c.fillStyle=i?'#1d4ed8':'#ffffff';c.textAlign='right';c.fillText('Halaman '+(i+1)+' / '+n,W-64,i?40:46);
+      if(i){c.textAlign='left';c.fillStyle='#1d4ed8';c.fillText(fitT(c,String(p.title).toUpperCase()+' · '+periodText(),W-400),64,40);}c.textAlign='left';}
     return {cv,w:W,h:ph};
   });
 }
