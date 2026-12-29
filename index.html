@@ -136,7 +136,7 @@ main{max-width:1440px;padding-top:24px}.hd{margin-bottom:18px}.hd h1{font-size:2
 /* ====== GANTI BARIS INI dengan URL server baru (Deploy > Web app), berakhiran /exec ====== */
 const SERVER_URL='https://script.google.com/macros/s/AKfycbwpt_4rOS-ARiCzDFi7IUNxJINJOPqS3_vFypGQ8GBupDPuLiJiPmhQUiYOvVcXcMc/exec';
 /* ========================================================================================= */
-const VERSI='29/12/2026 18.45';
+const VERSI='29/12/2026 19.00';
 const LEADS_LAMA_URL='https://script.google.com/macros/s/AKfycbzMo6nYmy0sSjeZEWF3g_blAQb6_oFJo02HABjZ3AvsqOLWlNewP58xGpeQmUqQ5oCA/exec'; // server Marketing Leads lama, hanya dipakai menu "Tarik data lama"
 </script>
 <script>
@@ -168,8 +168,10 @@ const api=(fn,...a)=>call(fn,TOK,...a);
 function terima(r){if(!r)return;if(r.data){pakai(r.data);return}if(r.c)orangC(r.c);if(r.US)r.US=r.US.map(orangU);if(r.keg)r.keg=orangK(r.keg);simpanLokal();
  if(r.c){const i=C.findIndex(c=>c.id===r.c.id);i<0?C.push(r.c):C[i]=r.c}if(r.hapus)C=C.filter(c=>c.id!==r.hapus);
  if(r.keg){const i=KEG.findIndex(k=>k.id===r.keg.id);i<0?KEG.push(r.keg):KEG[i]=r.keg}if(r.kegHapus)KEG=KEG.filter(k=>k.id!==r.kegHapus);
- if(r.US)US=r.US;if(r.DIG)DIG=r.DIG;if(r.SR)SR=r.SR;if(r.REQ)REQ=r.REQ;if(r.PEN)PEN=r.PEN;if(r.pil)PIL[r.pil[0]]=r.pil[1]}
-function pakai(d,lama){ME={...d.user,n:jdl(d.user.n)};US=d.US.map(orangU);C=d.C.map(orangC);KEG=d.KEG.map(orangK);DIG=d.DIG;US=d.US.map(orangU);PIL=d.pil||{};if(!(PIL.TTD||[]).length)PIL.TTD=['Halim','Benny William','M. Dwi Agung - Direktur Operasional'];if(!(PIL.HFU||[]).length)PIL.HFU=['Belum respon','Sudah respon','Minta info / sampel','Minta penawaran','Tertarik, tunggu kebutuhan','Tidak tertarik'];SR=d.SR||[];REQ=d.REQ||[];PEN=d.PEN||[];nArsip=d.arsip;muat=lama||Date.now();if(!lama)simpanLokal()}
+ if(r.US)US=r.US;if(r.DIG)DIG=r.DIG;if(r.SR)SR=r.SR;if(r.REQ)REQ=r.REQ;if(r.PEN)PEN=r.PEN;if(r.pil)PIL[r.pil[0]]=r.pil[1];bersihQ()}
+function pakai(d,lama){ME={...d.user,n:jdl(d.user.n)};US=d.US.map(orangU);C=d.C.map(orangC);KEG=d.KEG.map(orangK);DIG=d.DIG;US=d.US.map(orangU);PIL=d.pil||{};if(!(PIL.TTD||[]).length)PIL.TTD=['Halim','Benny William','M. Dwi Agung - Direktur Operasional'];if(!(PIL.HFU||[]).length)PIL.HFU=['Belum respon','Sudah respon','Minta info / sampel','Minta penawaran','Tertarik, tunggu kebutuhan','Tidak tertarik'];SR=d.SR||[];REQ=d.REQ||[];PEN=d.PEN||[];nArsip=d.arsip;muat=lama||Date.now();bersihQ();if(!lama)simpanLokal()}
+/* quotation yang suratnya sudah dihapus di Buat Quotation: dianggap terhapus di semua menu & laporan */
+function bersihQ(){const P=new Set(PEN.map(p=>p.id)),X=new Set();C.forEach(c=>{const L=c.qs||(c.q?[c.q]:[]),K=L.filter(q=>!(q&&q.pid&&!P.has(q.pid)&&q.st!=='Deal'));if(K.length===L.length)return;L.forEach(q=>{if(!K.includes(q))X.add(q.id)});c.qs=K;c.q=K.slice().sort((a,b)=>String(b.t||'').localeCompare(String(a.t||'')))[0]||null;if(!K.length&&c.ss==='Quotation')c.ss=''});if(X.size)REQ=REQ.filter(r=>!(r.qid&&X.has(r.qid)&&!r.po))}
 let tl0;function simpanLokal(){clearTimeout(tl0);tl0=setTimeout(()=>{if(ME)try{localStorage.setItem('mkt_data',JSON.stringify({t:muat,d:{user:ME,C,KEG,DIG,US,SR,REQ,PEN,pil:PIL,arsip:nArsip}}))}catch{ls('mkt_data',null)}},300)}
 async function segar(diam){const a=sidik();jamkan('Memperbarui…');try{pakai(await api('apiGetData'));if(sidik()!==a)draw(true);jamkan();if(!diam)toast('Data diperbarui')}catch(e){jamkan();if(!diam)toast(e.message,1)}}
 /* ---------- potongan tampilan ---------- */
