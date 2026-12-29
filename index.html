@@ -136,7 +136,7 @@ main{max-width:1440px;padding-top:24px}.hd{margin-bottom:18px}.hd h1{font-size:2
 /* ====== GANTI BARIS INI dengan URL server baru (Deploy > Web app), berakhiran /exec ====== */
 const SERVER_URL='https://script.google.com/macros/s/AKfycbwpt_4rOS-ARiCzDFi7IUNxJINJOPqS3_vFypGQ8GBupDPuLiJiPmhQUiYOvVcXcMc/exec';
 /* ========================================================================================= */
-const VERSI='29/12/2026 18.00';
+const VERSI='29/12/2026 18.15';
 const LEADS_LAMA_URL='https://script.google.com/macros/s/AKfycbzMo6nYmy0sSjeZEWF3g_blAQb6_oFJo02HABjZ3AvsqOLWlNewP58xGpeQmUqQ5oCA/exec'; // server Marketing Leads lama, hanya dipakai menu "Tarik data lama"
 </script>
 <script>
@@ -522,7 +522,7 @@ bqf(d){const sc=d.copy&&PEN.find(p=>p.id===d.copy),x=sc?{...sc,id:'',no:'',t:'',
  +A('kimia','Komposisi kimia (boleh kosong)','rows="4" placeholder="Satu unsur per baris, contoh:&#10;Cu : 2,0 – 4,0&#10;Si : 5,0 – 7,0&#10;Al : Balance"',o.kimia)
  +A('extra','Poin tambahan no. 4, 5, dst (boleh kosong)','rows="3" placeholder="Satu baris = satu nomor. Contoh:&#10;Termin pembayaran : 30 hari setelah barang diterima&#10;Packing : Bundle 1 MT"',o.extra)
  +A('buka','Kalimat pembuka (kosongkan untuk kalimat standar)','',o.buka)+A('tutup','Kalimat penutup (kosongkan untuk kalimat standar)','',o.tutup)
- +`<label>Penandatangan<select id="f_ttd" name="ttd" required>${T2.map(t=>`<option value="${E(t.v)}" ${t.v===ttd0?'selected':''}>${E(t.v)}</option>`).join('')}</select></label>`
+ +`<label>Penandatangan<input id="f_ttd" name="ttd" required maxlength="120" list="dl_ttd" autocomplete="off" value="${E(ttd0)}" placeholder="Nama - Jabatan, mis. Halim - Direktur" onfocus="this.select()"><datalist id="dl_ttd">${T2.map(t=>`<option value="${E(t.v)}">`).join('')}</datalist><span class="sm mut" style="font-weight:400">Pilih dari daftar atau ketik nama sendiri. Jabatan ditulis setelah tanda strip ( - ).</span></label>`
  +G('cap','Tanda tangan & cap',['Kosong','Pakai TTD & cap'],o.cap==='ya'?'Pakai TTD & cap':'Kosong')+`<p class="w sm mut">Gambar TTD & cap tersedia untuk Halim (SWM dan GAN) dan M. Dwi Agung (GAN). Yang lain tetap kosong untuk ditandatangani basah.</p>`
  +`<label class="w">${nf?nf+' lampiran tersimpan. Pilih gambar baru untuk mengganti semua lampiran':'Lampiran di halaman berikutnya, mis. COA atau rincian harga (foto/gambar, boleh lebih dari satu)'}<input type="file" id="f_lamp" name="lamp" accept="image/*" multiple></label>`
  +I('ton','Ton untuk laporan (boleh kosong)',o.ton&&o.ton!==tonDari(o.qty)?o.ton:'','type="number" min="0" step="any" placeholder="otomatis dari quantity"')+I('hrg','Harga Rp/kg untuk laporan (boleh kosong)',o.hrg&&o.hrg!==rpDari(o.harga)?o.hrg:'','type="number" min="0" step="any" placeholder="otomatis bila harga dalam Rp"'),
@@ -696,7 +696,7 @@ const QCSS=`<style>.qp{width:794px;height:1123px;position:relative;background:#f
 const KOP={SWM:{h:QA.swmH,f:QA.swmF,t:205,b:132},GAN:{h:QA.ganH,f:QA.ganF,t:178,b:96}};
 function qSurat(p,o,nLamp){
  const pt=p.pt,PN=PTN[pt],pr=E(o.produk),cs=E(p.cust),al=o.alamat?'<br>'+txt(o.alamat):'',ek=p.tpl==='ekspor',en=p.tpl==='en'||ek,ex=baris(o.extra),km=baris(o.kimia);
- const t1=TTDL().find(t=>t.v===o.ttd)||{n:o.ttd||'',j:''},gb=o.cap==='ya'?ttdGb(t1.n,pt):'';
+ const t1=TTDL().find(t=>t.v===o.ttd)||(()=>{const v=String(o.ttd||''),i=v.indexOf(' - ');return i>0?{n:v.slice(0,i).trim(),j:v.slice(i+3).trim()}:{n:v.trim(),j:''}})(),gb=o.cap==='ya'?ttdGb(t1.n,pt):'';
  const tt=`<div class="qs"><div>${ek?'Best Regards,':en?'Yours faithfully,':'Hormat kami,'}</div>${gb?`<img src="${gb}" alt="">`:'<div class="qsp"></div>'}<div class="qn">${E(ek?t1.n.toUpperCase():t1.n)}</div>${t1.j?`<div>${E(t1.j)}</div>`:''}<div class="qpt">${E(PN.replace(/^PT /,'PT. '))}</div></div>`;
  const kim=km.length?`<p style="margin-bottom:4px">${ek?'Chemical Composition:':en?`Chemical Composition ${pr}:`:`Rincian standard ${pr}:`}</p><div class="qk">${(()=>{const h=Math.ceil(km.length/2),a=km.slice(0,h),b=km.slice(h);return a.map((x,i)=>`<span>${E(x[0])}</span><span>${x[1]?': '+E(x[1]):''}</span><span>${b[i]?E(b[i][0]):''}</span><span>${b[i]&&b[i][1]?': '+E(b[i][1]):''}</span>`).join('')})()}</div>`:'';
  const tgl=`<p class="qr">${E(o.kota||'Jakarta')}, ${tgI(p.t)}</p>`;
